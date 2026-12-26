@@ -135,7 +135,7 @@ def brand_image(url: str) -> bytes:
 def research_india(query: str) -> str:
     """Real-time India-focused internet search for news, government schemes, study topics, and verified facts."""
     try:
-        res = tavily.search(query=f"{query} India", search_depth="basic", max_results=4)
+        res = tavily.search(query=f"{query} India", search_depth="basic", max_results=2)
         results = res.get("results", [])
         return "\n\n".join(f"Title: {r['title']}\nURL: {r['url']}\nContent: {r['content']}" for r in results) if results else "NO_RESULTS"
     except Exception as e:
