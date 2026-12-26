@@ -1,0 +1,8 @@
+google-genai
+tavily-python
+streamlit
+python-dotenv
+streamlit-mic-recorder
+fpdf2
+Pillow
+requests
