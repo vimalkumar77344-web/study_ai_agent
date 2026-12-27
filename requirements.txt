@@ -6,3 +6,4 @@ streamlit-mic-recorder
 fpdf2
 Pillow
 requests
+gTTS
