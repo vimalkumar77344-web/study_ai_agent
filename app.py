@@ -16,6 +16,8 @@ from google.genai import types
 from tavily import TavilyClient
 from dotenv import load_dotenv
 from streamlit_mic_recorder import speech_to_text
+from datetime import datetime
+from zoneinfo import ZoneInfo
 
 load_dotenv()
 
@@ -149,15 +151,21 @@ def brand_image(prompt: str) -> bytes:
         pass
     return b""
 
-
-
 def research_india(query: str) -> str:
-    """Search real-time Indian news, government schemes, study topics, and facts."""
+    """Mandatory real-time internet search for today's date, latest news, current events, prices, schemes, and verified facts."""
     try:
-        res = tavily.search(query=f"{query} India", search_depth="basic", max_results=2)
-        return "\n\n".join(f"Title: {r['title']}\nURL: {r['url']}\nContent: {r['content']}" for r in res.get("results", [])) or "NO_RESULTS"
+        today_str = datetime.now(ZoneInfo("Asia/Kolkata")).strftime("%d %B %Y")
+        res = tavily.search(query=f"{query} India {today_str}", search_depth="advanced", max_results=3)
+        results = res.get("results", [])
+        if not results:
+            return "NO_RESULTS"
+        return f"Live Search Date: {today_str}\n\n" + "\n\n".join(
+            f"Title: {r['title']}\nURL: {r['url']}\nContent: {r['content']}" for r in results
+        )
     except Exception as e:
-        return f"ERROR: {e}"
+        return f"SEARCH_ERROR: {e}"
+
+
 
 def generate_ai_image(user_prompt: str) -> str:
     """Translate any Hindi/Hinglish request into a precise English prompt and generate HD image."""
