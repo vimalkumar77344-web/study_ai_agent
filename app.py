@@ -51,34 +51,42 @@ os.makedirs(WORKSPACE, exist_ok=True)
 
 def voice_btn(text: str, lang: str, auto: bool):
     clean = json.dumps(re.sub(r'http\S+|[#*`_\[\]()>-]', ' ', text)[:3000])
-    lc = "hi-IN" if lang == "Hindi" else "en-IN"
+    # Hinglish aur Hindi dono ke liye 'hi-IN' hi sabse natural Indian female accent deta hai
+    lc = "en-IN" if lang == "English" else "hi-IN"
     ap = "true" if auto else "false"
     components.html(f"""
         <button id="vb" onclick="tg()" style="width:100%;padding:8px;border-radius:8px;border:1px solid #475569;background:#1e293b;color:#fff;font-weight:600;cursor:pointer;">🔊 Speak</button>
         <script>
         const t={clean},b=document.getElementById("vb");let s=false;
-        function getFemaleVoice(){{
-            const voices=window.speechSynthesis.getVoices();
-            return voices.find(v=>v.lang.includes("{lc}")&&(v.name.includes("Female")||v.name.includes("Swara")||v.name.includes("Heera")||v.name.includes("Neerja")||v.name.includes("Google")))||voices.find(v=>v.lang.includes("{lc}"))||voices[0];
+        function pickVoice(){{
+            const vs=window.speechSynthesis.getVoices();
+            const pref=["Swara","Neerja","Heera","Google हिन्दी","Lekha","Kalpana","Female"];
+            for(let p of pref){{
+                let found=vs.find(v=>v.lang.includes("{lc}")&&v.name.includes(p));
+                if(found)return found;
+            }}
+            return vs.find(v=>v.lang.includes("{lc}"))||vs.find(v=>v.lang.includes("hi"))||vs[0];
         }}
         function st(){{
             window.speechSynthesis.cancel();
             const u=new SpeechSynthesisUtterance(t);
             u.lang="{lc}";
-            const fv=getFemaleVoice();
+            const fv=pickVoice();
             if(fv)u.voice=fv;
-            u.pitch=1.08;
-            u.rate=1.05;
+            u.pitch=1.05;
+            u.rate=1.0;
             u.onstart=()=>{{s=true;b.innerText="⏹️ Stop";b.style.background="#dc2626";}};
             u.onend=u.onerror=()=>{{s=false;b.innerText="🔊 Speak";b.style.background="#1e293b";}};
             window.speechSynthesis.speak(u);
         }}
         function sp(){{window.speechSynthesis.cancel();s=false;b.innerText="🔊 Speak";b.style.background="#1e293b";}}
         function tg(){{(s||window.speechSynthesis.speaking)?sp():st();}}
-        window.speechSynthesis.onvoiceschanged=()=>{{if({ap}&&t&&!s)st();}};
-        if({ap}&&t)st();
+        if(window.speechSynthesis.getVoices().length===0){{
+            window.speechSynthesis.onvoiceschanged=()=>{{if({ap}&&t&&!s)st();}};
+        }}else if({ap}&&t){{st();}}
         </script>
     """, height=45)
+
 
 
 def make_pdf(text: str) -> bytes:
