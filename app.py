@@ -211,24 +211,73 @@ with st.sidebar:
 st.title("🇮🇳 Vayunova AI")
 if "messages" not in st.session_state:
     st.session_state.messages = []
-
 for i, m in enumerate(st.session_state.messages):
     with st.chat_message(m["role"]):
         st.markdown(m["content"])
         if m.get("img_url"):
-            components.html(f"""
-                <div style="text-align:center; font-family:sans-serif;">
-                    <div style="position:relative; display:inline-block; width:100%; border-radius:12px; overflow:hidden;">
-                        <img id="im_{i}" src="{m['img_url']}" style="width:100%; display:block; border-radius:12px;" />
-                        <div style="
-                            position:absolute; bottom:10px; right:10px;
-                            background:#0f172a; color:#ffffff;
-                            padding:6px 14px; border-radius:6px;
-                            font-size:13px; font-weight:700;
-                            border:1px solid #475569;
-                        ">🇮🇳 Vayunova AI</div>
-                    </div>
-                    <br/>
-                    <a href="{m['img_url']}" target="_blank" style="
-                        display:inline-block; margin-top:10px; padding:10px 20px;
-                        background:#0f172a; color:#ffffff; text-decoration:none;
+            html_box = f'<div style="text-align:center;font-family:sans-serif;"><div style="position:relative;display:inline-block;width:100%;border-radius:12px;overflow:hidden;"><img src="{m["img_url"]}" style="width:100%;display:block;border-radius:12px;"/><div style="position:absolute;bottom:10px;right:10px;background:#0f172a;color:#fff;padding:6px 14px;border-radius:6px;font-size:13px;font-weight:700;border:1px solid #475569;">🇮🇳 Vayunova AI</div></div><br/><a href="{m["img_url"]}" target="_blank" style="display:inline-block;margin-top:10px;padding:10px 20px;background:#0f172a;color:#fff;text-decoration:none;border-radius:8px;font-weight:600;font-size:14px;border:1px solid #475569;">📥 Open & Save HD Image</a></div>'
+            components.html(html_box, height=680)
+        elif m["role"] == "assistant" and len(m["content"]) > 60:
+            st.download_button("📄 PDF", data=make_pdf(m["content"]), file_name=f"Vayunova_{i}.pdf", key=f"pd_{i}")
+
+last_msg = next((m["content"] for m in reversed(st.session_state.messages) if m["role"] == "assistant" and not m["content"].startswith("Error:")), "")
+auto_t = bool(st.session_state.get("speak_now") and voice_on)
+st.session_state.speak_now = None
+
+c1, c2, c3 = st.columns([1.3, 1.3, 3.4])
+with c1:
+    v_in = speech_to_text(language="en-IN", start_prompt="🎤 Mic", stop_prompt="📤 Send", just_once=True, key="mic")
+with c2:
+    if last_msg:
+        voice_btn(last_msg, lang, auto_t)
+with c3:
+    t_in = st.chat_input("Ask, draw image, Gmail, or WhatsApp...")
+
+if q := (v_in or t_in):
+    st.session_state.messages.append({"role": "user", "content": q})
+    with st.chat_message("user"):
+        st.markdown(q)
+
+    st.session_state["latest_img_url"] = None
+    img_keywords = ["image", "photo", "pic", "draw ", "generate image", "tasveer", "wallpaper", "sketch"]
+
+    if any(k in q.lower() for k in img_keywords):
+        with st.chat_message("assistant"):
+            with st.spinner("🎨 Creating image..."):
+                ans = generate_ai_image(q)
+                msg = {"role": "assistant", "content": ans}
+                if st.session_state.get("latest_img_url"):
+                    msg["img_url"] = st.session_state["latest_img_url"]
+                    st.session_state["latest_img_url"] = None
+                st.session_state.messages.append(msg)
+                st.session_state.speak_now = ans
+                st.rerun()
+    else:
+        hist = "\n".join(f"{x['role']}: {x['content'][:400]}" for x in st.session_state.messages[-4:-1])
+        now_ist = datetime.now(ZoneInfo("Asia/Kolkata")).strftime("%A, %d %B %Y, %I:%M %p IST")
+        with st.chat_message("assistant"):
+            with st.spinner("⚡ Processing..."):
+                ans = ""
+                tools = [research_india, generate_ai_image, draft_gmail, send_whatsapp, device_control]
+                for mod in ["gemini-3.5-flash-lite", "gemini-3.8-flash"]:
+                    try:
+                        res = gemini.models.generate_content(
+                            model=mod,
+                            contents=f"Current India Date & Time: {now_ist}\nLang:{lang}\nHistory:{hist}\nQuery:{q}",
+                            config=types.GenerateContentConfig(system_instruction=PROMPT, tools=tools, temperature=0.1)
+                        )
+                        if res.text:
+                            ans = res.text
+                            break
+                    except Exception as e:
+                        ans = f"Error: {e}"
+                msg = {"role": "assistant", "content": ans}
+                if st.session_state.get("latest_img_url"):
+                    msg["img_url"] = st.session_state["latest_img_url"]
+                    st.session_state["latest_img_url"] = None
+                st.session_state.messages.append(msg)
+                if not ans.startswith("Error:"):
+                    st.session_state.speak_now = ans
+                st.rerun()
+
+ion:none;
