@@ -16,7 +16,6 @@ from google.genai import types
 from tavily import TavilyClient
 from dotenv import load_dotenv
 from streamlit_mic_recorder import speech_to_text
-from huggingface_hub import InferenceClient
 
 load_dotenv()
 
