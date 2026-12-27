@@ -19,7 +19,7 @@ from dotenv import load_dotenv
 from streamlit_mic_recorder import speech_to_text
 from datetime import datetime
 from zoneinfo import ZoneInfo
-
+from gtts import gTTS
 load_dotenv()
 
 def get_secret(k: str) -> str:
@@ -107,6 +107,17 @@ def voice_btn(text: str, lang: str, auto: bool):
         }}else if({ap}&&t){{st();}}
         </script>
     """, height=45)
+def speak_mp3(text: str, lang: str):
+    clean = re.sub(r'http\S+|[#*`_\[\]()>-]', ' ', text).strip()[:1500]
+    if not clean:
+        return
+    try:
+        tts = gTTS(text=clean, lang="en" if lang == "English" else "hi", slow=False)
+        buf = io.BytesIO()
+        tts.write_to_fp(buf)
+        st.audio(buf.getvalue(), format="audio/mp3")
+    except Exception:
+        pass
 
 
 
@@ -337,16 +348,27 @@ last_msg = next((m["content"] for m in reversed(st.session_state.messages) if m[
 auto_t = bool(st.session_state.get("speak_now") and voice_on)
 st.session_state.speak_now = None
 
-c1, c2, c3 = st.columns([1.3, 1.3, 3.4])
-with c1:
-    v_in = speech_to_text(language="en-IN", start_prompt="🎤 Mic", stop_prompt="📤 Send", just_once=True, key="mic")
-with c2:
-    if last_msg:
-        voice_btn(last_msg, lang, auto_t)
-with c3:
-    t_in = st.chat_input("Ask, draw image, Gmail, or WhatsApp...")
+if last_msg and voice_on:
+    voice_btn(last_msg, lang, auto_t)
+    speak_mp3(last_msg, lang)
 
-if q := (v_in or t_in):
+audio_in = st.audio_input("🎤 Speak")
+t_in = st.chat_input("Ask, draw image, Gmail, or WhatsApp...")
+
+q = t_in
+if audio_in and audio_in.getvalue() != st.session_state.get("last_audio"):
+    st.session_state["last_audio"] = audio_in.getvalue()
+    try:
+        tr = gemini.models.generate_content(
+            model="gemini-3.5-flash-lite",
+            contents=["Transcribe this voice into exact Hindi/English text only:", types.Part.from_bytes(data=audio_in.getvalue(), mime_type="audio/wav")]
+        )
+        q = tr.text.strip()
+    except Exception:
+        q = ""
+
+if q:
+
     st.session_state.messages.append({"role": "user", "content": q})
     with st.chat_message("user"):
         st.markdown(q)
