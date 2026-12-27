@@ -1,6 +1,7 @@
 import os
 import io
 import re
+import base64
 import json
 import time
 import hmac
@@ -32,6 +33,24 @@ def get_secret(k: str) -> str:
 
 icon_path = "logo.png" if os.path.exists("logo.png") else "🇮🇳"
 st.set_page_config(page_title="Vayunova AI", page_icon=icon_path, layout="centered")
+if os.path.exists("logo.png"):
+    b64_logo = base64.b64encode(open("logo.png", "rb").read()).decode()
+    icon_data_url = f"data:image/png;base64,{b64_logo}"
+    manifest = json.dumps({
+        "name": "Vayunova AI",
+        "short_name": "Vayunova",
+        "start_url": ".",
+        "display": "standalone",
+        "background_color": "#0f172a",
+        "theme_color": "#0f172a",
+        "icons": [{"src": icon_data_url, "sizes": "512x512", "type": "image/png"}]
+    })
+    manifest_url = f"data:application/manifest+json;base64,{base64.b64encode(manifest.encode()).decode()}"
+    st.markdown(f"""
+        <link rel="manifest" href="{manifest_url}">
+        <link rel="apple-touch-icon" href="{icon_data_url}">
+        <meta name="apple-mobile-web-app-title" content="Vayunova AI">
+    """, unsafe_allow_html=True)
 
 if not st.session_state.get("auth"):
     if os.path.exists("logo.png"):
