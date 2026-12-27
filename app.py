@@ -279,5 +279,3 @@ if q := (v_in or t_in):
                 if not ans.startswith("Error:"):
                     st.session_state.speak_now = ans
                 st.rerun()
-
-ion:none;
