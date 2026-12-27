@@ -57,12 +57,29 @@ def voice_btn(text: str, lang: str, auto: bool):
         <button id="vb" onclick="tg()" style="width:100%;padding:8px;border-radius:8px;border:1px solid #475569;background:#1e293b;color:#fff;font-weight:600;cursor:pointer;">🔊 Speak</button>
         <script>
         const t={clean},b=document.getElementById("vb");let s=false;
-        function st(){{window.speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);u.lang="{lc}";u.rate=1.08;u.onstart=()=>{{s=true;b.innerText="⏹️ Stop";b.style.background="#dc2626";}};u.onend=u.onerror=()=>{{s=false;b.innerText="🔊 Speak";b.style.background="#1e293b";}};window.speechSynthesis.speak(u);}}
+        function getFemaleVoice(){{
+            const voices=window.speechSynthesis.getVoices();
+            return voices.find(v=>v.lang.includes("{lc}")&&(v.name.includes("Female")||v.name.includes("Swara")||v.name.includes("Heera")||v.name.includes("Neerja")||v.name.includes("Google")))||voices.find(v=>v.lang.includes("{lc}"))||voices[0];
+        }}
+        function st(){{
+            window.speechSynthesis.cancel();
+            const u=new SpeechSynthesisUtterance(t);
+            u.lang="{lc}";
+            const fv=getFemaleVoice();
+            if(fv)u.voice=fv;
+            u.pitch=1.08;
+            u.rate=1.05;
+            u.onstart=()=>{{s=true;b.innerText="⏹️ Stop";b.style.background="#dc2626";}};
+            u.onend=u.onerror=()=>{{s=false;b.innerText="🔊 Speak";b.style.background="#1e293b";}};
+            window.speechSynthesis.speak(u);
+        }}
         function sp(){{window.speechSynthesis.cancel();s=false;b.innerText="🔊 Speak";b.style.background="#1e293b";}}
         function tg(){{(s||window.speechSynthesis.speaking)?sp():st();}}
+        window.speechSynthesis.onvoiceschanged=()=>{{if({ap}&&t&&!s)st();}};
         if({ap}&&t)st();
         </script>
     """, height=45)
+
 
 def make_pdf(text: str) -> bytes:
     class VayunovaPDF(FPDF):
